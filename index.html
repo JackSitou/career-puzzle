@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>职业拼图 — 找到你的方向</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&family=JetBrains+Mono:wght@300;400;500&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-deep: #0c0c0f;
+  --bg-surface: #141418;
+  --bg-elevated: #1c1c22;
+  --border-subtle: rgba(255,255,255,0.06);
+  --border-medium: rgba(255,255,255,0.10);
+  --text-primary: #f0ece4;
+  --text-secondary: #8a8680;
+  --text-tertiary: #5a5650;
+  --accent-warm: #e8a84c;
+  --accent-hot: #f06040;
+  --accent-sage: #7cb07a;
+  --accent-sky: #5ca8d0;
+  --accent-lavender: #a08cc0;
+  --glow-warm: rgba(232,168,76,0.15);
+  --glow-hot: rgba(240,96,64,0.12);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --font-display: 'Space Grotesk', 'Noto Serif SC', serif;
+  --font-body: 'JetBrains Mono', 'Noto Serif SC', monospace;
+  --font-cn: 'Noto Serif SC', serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { font-size: 15px; }
+
+body {
+  font-family: var(--font-body);
+  background: var(--bg-deep);
+  min-height: 100vh;
+  color: var(--text-primary);
+  overflow-x: hidden;
+}
+
+.bg-atmosphere { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.bg-atmosphere::before { content: ''; position: absolute; width: 600px; height: 600px; top: -200px; right: -100px; background: radial-gradient(circle, var(--glow-warm) 0%, transparent 70%); animation: drift1 20s ease-in-out infinite; }
+.bg-atmosphere::after { content: ''; position: absolute; width: 500px; height: 500px; bottom: -150px; left: -100px; background: radial-gradient(circle, var(--glow-hot) 0%, transparent 70%); animation: drift2 25s ease-in-out infinite; }
+@keyframes drift1 { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-80px, 60px) scale(1.15); } }
+@keyframes drift2 { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(60px, -40px) scale(1.1); } }
+
+.noise-overlay { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0.035; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); background-size: 256px; }
+
+.container { position: relative; z-index: 2; max-width: 1280px; margin: 0 auto; padding: 32px 24px; }
+
+/* ── Auth Overlay ── */
+.auth-overlay {
+  position: fixed; inset: 0; z-index: 300;
+  background: var(--bg-deep);
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px;
+}
+.auth-overlay.hidden { display: none; }
+.auth-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-xl);
+  padding: 40px;
+  max-width: 400px; width: 100%;
+  text-align: center;
+}
+.auth-card h1 {
+  font-family: var(--font-display);
+  font-size: 2rem; font-weight: 700;
+  background: linear-gradient(135deg, var(--accent-warm), var(--accent-hot));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  margin-bottom: 4px;
+}
+.auth-card .subtitle { font-family: var(--font-cn); font-size: 0.8rem; color: var(--text-tertiary); letter-spacing: 0.15em; margin-bottom: 28px; }
+.auth-input { width: 100%; background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px 16px; color: var(--text-primary); font-family: var(--font-cn); font-size: 0.88rem; margin-bottom: 12px; outline: none; transition: border-color 0.25s; }
+.auth-input::placeholder { color: var(--text-tertiary); }
+.auth-input:focus { border-color: rgba(232,168,76,0.4); }
+.auth-btn { width: 100%; padding: 13px; background: linear-gradient(135deg, var(--accent-warm), var(--accent-hot)); border: none; border-radius: var(--radius-md); color: var(--bg-deep); font-family: var(--font-display); font-weight: 600; font-size: 0.85rem; cursor: pointer; transition: all 0.2s; margin-top: 8px; }
+.auth-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(232,168,76,0.3); }
+.auth-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.auth-toggle { margin-top: 16px; font-family: var(--font-cn); font-size: 0.8rem; color: var(--text-tertiary); cursor: pointer; }
+.auth-toggle span { color: var(--accent-warm); }
+.auth-error { color: var(--accent-hot); font-size: 0.8rem; margin-top: 8px; font-family: var(--font-cn); }
+
+/* ── Header ── */
+header { text-align: center; margin-bottom: 32px; animation: headerIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes headerIn { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+.logo-mark { display: inline-flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.logo-mark .puzzle-icon { width: 36px; height: 36px; background: linear-gradient(135deg, var(--accent-warm), var(--accent-hot)); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; font-size: 18px; animation: iconSpin 8s linear infinite; }
+@keyframes iconSpin { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(5deg); } 75% { transform: rotate(-5deg); } }
+header h1 { font-family: var(--font-display); font-size: 1.8rem; font-weight: 700; letter-spacing: -0.02em; }
+header h1 span { background: linear-gradient(135deg, var(--accent-warm), var(--accent-hot)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+header .subtitle { font-family: var(--font-cn); font-size: 0.8rem; color: var(--text-tertiary); letter-spacing: 0.12em; margin-top: 2px; }
+.header-bar { display: flex; justify-content: space-between; align-items: center; }
+.logout-btn { font-family: var(--font-cn); font-size: 0.72rem; color: var(--text-tertiary); cursor: pointer; background: none; border: 1px solid var(--border-subtle); padding: 6px 14px; border-radius: 100px; transition: all 0.25s; }
+.logout-btn:hover { border-color: var(--accent-hot); color: var(--accent-hot); }
+
+/* ── Main Layout ── */
+.main-layout { display: grid; grid-template-columns: 1fr 1.15fr; gap: 24px; align-items: start; }
+@media (max-width: 960px) { .main-layout { grid-template-columns: 1fr; } }
+
+/* ── Panel ── */
+.panel { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-xl); overflow: hidden; animation: panelIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.panel:nth-child(1) { animation-delay: 0.1s; }
+.panel:nth-child(2) { animation-delay: 0.2s; }
+@keyframes panelIn { from { opacity: 0; transform: translateY(24px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.panel-header { padding: 16px 20px 12px; border-bottom: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between; }
+.panel-header .label { font-family: var(--font-display); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-secondary); display: flex; align-items: center; gap: 8px; }
+.panel-header .label .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-warm); animation: dotPulse 2s ease-in-out infinite; }
+@keyframes dotPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+.panel-body { padding: 16px 20px 20px; }
+
+/* ── Chat ── */
+.chat-box { display: flex; flex-direction: column; height: 520px; }
+.quick-examples { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.example-chip { font-family: var(--font-cn); font-size: 0.7rem; background: transparent; border: 1px solid var(--border-medium); padding: 5px 11px; border-radius: 100px; cursor: pointer; color: var(--text-secondary); transition: all 0.25s ease; white-space: nowrap; }
+.example-chip:hover { border-color: var(--accent-warm); color: var(--accent-warm); background: var(--glow-warm); transform: translateY(-1px); }
+
+.chat-messages { flex: 1; overflow-y: auto; padding-right: 4px; margin-bottom: 12px; scroll-behavior: smooth; }
+.chat-messages::-webkit-scrollbar { width: 3px; }
+.chat-messages::-webkit-scrollbar-track { background: transparent; }
+.chat-messages::-webkit-scrollbar-thumb { background: var(--border-medium); border-radius: 10px; }
+
+.msg { max-width: 82%; padding: 11px 15px; margin-bottom: 10px; line-height: 1.6; font-family: var(--font-cn); font-size: 0.85rem; animation: msgIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes msgIn { from { opacity: 0; transform: translateY(12px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.msg.ai { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) 4px; color: var(--text-primary); }
+.msg.user { background: linear-gradient(135deg, rgba(232,168,76,0.15), rgba(240,96,64,0.12)); border: 1px solid rgba(232,168,76,0.2); border-radius: var(--radius-lg) var(--radius-lg) 4px var(--radius-lg); margin-left: auto; color: var(--text-primary); }
+
+.msg.analysis { background: rgba(232,168,76,0.06); border: 1px solid rgba(232,168,76,0.15); border-radius: var(--radius-md); padding: 13px 15px; max-width: 90%; }
+.msg.analysis .analysis-title { font-family: var(--font-display); font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent-warm); margin-bottom: 8px; }
+.msg.analysis .tags-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.msg.analysis .tag { font-family: var(--font-cn); font-size: 0.72rem; padding: 3px 10px; border-radius: 100px; display: inline-flex; align-items: center; gap: 4px; }
+.msg.analysis .tag.lit { background: rgba(232,168,76,0.15); border: 1px solid rgba(232,168,76,0.25); color: var(--accent-warm); }
+.msg.analysis .tag.excluded { background: rgba(255,255,255,0.04); border: 1px solid var(--border-subtle); color: var(--text-tertiary); text-decoration: line-through; }
+
+.typing-indicator { display: flex; gap: 5px; padding: 14px 16px; max-width: 60px; }
+.typing-indicator span { width: 5px; height: 5px; background: var(--accent-warm); border-radius: 50%; animation: typeBounce 1.2s ease-in-out infinite; }
+.typing-indicator span:nth-child(2) { animation-delay: 0.15s; }
+.typing-indicator span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes typeBounce { 0%, 60%, 100% { transform: translateY(0); opacity: 0.25; } 30% { transform: translateY(-5px); opacity: 1; } }
+
+.chat-input-area { display: flex; gap: 10px; align-items: flex-end; }
+.chat-input-area textarea { flex: 1; background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 12px 15px; color: var(--text-primary); font-family: var(--font-cn); font-size: 0.85rem; resize: none; height: 48px; line-height: 1.5; transition: border-color 0.25s; }
+.chat-input-area textarea::placeholder { color: var(--text-tertiary); }
+.chat-input-area textarea:focus { outline: none; border-color: rgba(232,168,76,0.4); }
+.send-btn { width: 48px; height: 48px; background: linear-gradient(135deg, var(--accent-warm), var(--accent-hot)); border: none; border-radius: var(--radius-lg); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.25s ease; flex-shrink: 0; }
+.send-btn svg { width: 18px; height: 18px; fill: var(--bg-deep); transition: transform 0.2s; }
+.send-btn:hover { transform: scale(1.06); box-shadow: 0 4px 20px rgba(232,168,76,0.3); }
+.send-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+/* ── Career Map ── */
+.map-meta { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.legend { display: flex; gap: 16px; font-size: 0.68rem; color: var(--text-tertiary); font-family: var(--font-body); }
+.legend-item { display: flex; align-items: center; gap: 5px; }
+.legend-dot { width: 8px; height: 8px; border-radius: 2px; }
+.legend-dot.active { background: var(--accent-warm); box-shadow: 0 0 8px rgba(232,168,76,0.5); }
+.legend-dot.dim { background: var(--text-tertiary); opacity: 0.4; }
+.legend-dot.idle { background: var(--border-medium); }
+.progress-mini { font-family: var(--font-display); font-size: 0.72rem; font-weight: 600; color: var(--accent-warm); }
+
+.career-map-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-bottom: 16px; }
+.category-label { font-family: var(--font-display); font-size: 0.6rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.15em; color: var(--text-tertiary); padding: 6px 0 3px; grid-column: 1 / -1; }
+
+.career-block { position: relative; aspect-ratio: 1; border-radius: var(--radius-md); background: var(--bg-elevated); border: 1px solid var(--border-subtle); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 3px; cursor: pointer; transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1); overflow: hidden; }
+.career-block::before { content: ''; position: absolute; inset: 0; border-radius: inherit; opacity: 0; transition: opacity 0.5s; background: radial-gradient(circle at 50% 30%, var(--glow-warm) 0%, transparent 70%); }
+.career-block:hover { border-color: var(--border-medium); transform: translateY(-2px); }
+.career-block .icon { font-size: 18px; margin-bottom: 3px; opacity: 0.25; transition: all 0.5s; position: relative; z-index: 1; }
+.career-block .name { font-family: var(--font-cn); font-size: 0.6rem; font-weight: 400; color: var(--text-tertiary); transition: color 0.5s; position: relative; z-index: 1; text-align: center; line-height: 1.2; }
+.career-block .count { font-family: var(--font-display); font-size: 0.55rem; font-weight: 600; color: transparent; margin-top: 2px; position: relative; z-index: 1; transition: color 0.5s; }
+
+.career-block.lit { border-color: rgba(232,168,76,0.3); }
+.career-block.lit::before { opacity: 1; }
+.career-block.lit .icon { opacity: 1; transform: scale(1.1); }
+.career-block.lit .name { color: var(--accent-warm); }
+.career-block.lit .count { color: var(--accent-hot); }
+
+.career-block.excluded { opacity: 0.3; background: var(--bg-surface); }
+.career-block.excluded::after { content: ''; position: absolute; top: 50%; left: -10%; right: -10%; height: 1px; background: var(--text-tertiary); transform: rotate(-8deg); }
+.career-block.excluded .icon { opacity: 0.1; filter: grayscale(1); }
+.career-block.excluded .name { color: var(--text-tertiary); text-decoration: line-through; }
+
+.career-block.pulse { animation: blockPulse 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes blockPulse { 0% { transform: scale(1); } 30% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.career-block { animation: blockIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes blockIn { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
+
+/* ── Stats ── */
+.stats-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.stat-item { display: flex; flex-direction: column; align-items: center; flex: 1; background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 10px 6px; }
+.stat-item .stat-num { font-family: var(--font-display); font-size: 1.3rem; font-weight: 700; color: var(--text-primary); line-height: 1; }
+.stat-item .stat-label { font-size: 0.6rem; color: var(--text-tertiary); margin-top: 3px; font-family: var(--font-cn); }
+.stat-item .stat-num.accent { color: var(--accent-warm); }
+
+.progress-track { height: 3px; background: var(--border-subtle); border-radius: 10px; overflow: hidden; margin-bottom: 16px; }
+.progress-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent-warm), var(--accent-hot)); border-radius: 10px; transition: width 1s cubic-bezier(0.16, 1, 0.3, 1); }
+
+.action-buttons { display: flex; gap: 8px; }
+.action-btn { flex: 1; padding: 10px 14px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); background: transparent; color: var(--text-secondary); cursor: pointer; font-family: var(--font-cn); font-size: 0.78rem; transition: all 0.25s ease; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.action-btn:hover { border-color: var(--accent-warm); color: var(--accent-warm); background: var(--glow-warm); }
+.action-btn svg { width: 14px; height: 14px; }
+
+/* ── Modal ── */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(8px); z-index: 100; align-items: center; justify-content: center; padding: 24px; }
+.modal-overlay.show { display: flex; }
+.modal { background: var(--bg-surface); border: 1px solid var(--border-medium); border-radius: var(--radius-xl); padding: 28px; max-width: 560px; width: 100%; max-height: 80vh; overflow-y: auto; animation: modalIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes modalIn { from { opacity: 0; transform: translateY(16px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.modal::-webkit-scrollbar { width: 3px; }
+.modal::-webkit-scrollbar-thumb { background: var(--border-medium); border-radius: 10px; }
+.modal h2 { font-family: var(--font-cn); color: var(--text-primary); font-size: 1.1rem; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+.modal-content { font-family: var(--font-cn); line-height: 1.8; font-size: 0.85rem; white-space: pre-wrap; color: var(--text-secondary); }
+.modal-content .highlight { color: var(--accent-warm); }
+.modal-content .dim { color: var(--text-tertiary); }
+
+.modal-close { margin-top: 20px; width: 100%; padding: 12px; background: linear-gradient(135deg, var(--accent-warm), var(--accent-hot)); border: none; border-radius: var(--radius-md); color: var(--bg-deep); font-family: var(--font-display); font-weight: 600; font-size: 0.82rem; cursor: pointer; transition: all 0.2s; }
+.modal-close:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(232,168,76,0.3); }
+
+.modal-select { width: 100%; background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 11px 14px; color: var(--text-primary); font-family: var(--font-cn); font-size: 0.85rem; margin-bottom: 14px; outline: none; cursor: pointer; }
+.modal-select:focus { border-color: rgba(232,168,76,0.4); }
+.modal-textarea { width: 100%; min-height: 120px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px 14px; color: var(--text-primary); font-family: var(--font-cn); font-size: 0.85rem; line-height: 1.7; resize: vertical; outline: none; margin-top: 10px; }
+.modal-textarea:focus { border-color: rgba(232,168,76,0.4); }
+.modal-btn-secondary { margin-top: 10px; width: 100%; padding: 10px; background: transparent; border: 1px solid var(--border-medium); border-radius: var(--radius-md); color: var(--text-secondary); font-family: var(--font-cn); font-size: 0.82rem; cursor: pointer; transition: all 0.25s; }
+.modal-btn-secondary:hover { border-color: var(--accent-warm); color: var(--accent-warm); }
+
+.question-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px 16px; margin-bottom: 10px; }
+.question-card .q-type { font-family: var(--font-display); font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent-warm); margin-bottom: 6px; }
+.question-card .q-text { font-family: var(--font-cn); font-size: 0.85rem; color: var(--text-primary); line-height: 1.5; margin-bottom: 8px; }
+.question-card .q-hint { font-family: var(--font-cn); font-size: 0.78rem; color: var(--text-tertiary); }
+
+/* ── Toast ── */
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--bg-elevated); border: 1px solid var(--border-medium); border-radius: var(--radius-lg); padding: 11px 22px; font-family: var(--font-cn); font-size: 0.8rem; color: var(--text-secondary); z-index: 200; transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); pointer-events: none; }
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* ── Loading ── */
+.loading-spinner { width: 24px; height: 24px; border: 2px solid var(--border-subtle); border-top-color: var(--accent-warm); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 12px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Status Indicator ── */
+.status-indicator {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 0.62rem;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  z-index: 10;
+  padding: 4px 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 100px;
+  transition: all 0.3s ease;
+}
+.status-indicator .status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transition: all 0.3s ease;
+}
+.status-indicator.api-mode .status-dot {
+  background: var(--accent-sage);
+  box-shadow: 0 0 6px rgba(124, 176, 122, 0.6);
+  animation: dotPulse 2s ease-in-out infinite;
+}
+.status-indicator.offline-mode .status-dot {
+  background: #e89a3c;
+  box-shadow: 0 0 6px rgba(232, 154, 60, 0.5);
+  animation: dotPulse 1.5s ease-in-out infinite;
+}
+
+/* ── Responsive ── */
+@media (max-width: 960px) {
+  .career-map-grid { grid-template-columns: repeat(5, 1fr); }
+  .chat-box { height: 420px; }
+}
+@media (max-width: 600px) {
+  .container { padding: 16px 14px; }
+  header h1 { font-size: 1.5rem; }
+  .career-map-grid { grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .career-block .icon { font-size: 16px; }
+  .career-block .name { font-size: 0.55rem; }
+  .panel-body { padding: 12px 14px 16px; }
+  .stats-row { gap: 6px; }
+  .stat-item .stat-num { font-size: 1.1rem; }
+}
+</style>
+</head>
+<body>
+
+<div class="bg-atmosphere"></div>
+<div class="noise-overlay"></div>
+
+<!-- Auth -->
+<div class="auth-overlay" id="authOverlay">
+  <div class="auth-card">
+    <h1><span>职业拼图</span></h1>
+    <div class="subtitle">对话录入 / 智能归类 / 版图点亮</div>
+    <input class="auth-input" id="authEmail" type="email" placeholder="邮箱地址">
+    <input class="auth-input" id="authPassword" type="password" placeholder="密码">
+    <input class="auth-input" id="authName" type="text" placeholder="你的名字（可选）" style="display:none">
+    <button class="auth-btn" id="authBtn" onclick="handleAuth()">登录</button>
+    <div class="auth-toggle" id="authToggle">还没有账号？<span onclick="toggleAuthMode()">注册</span></div>
+    <div class="auth-error" id="authError"></div>
+  </div>
+</div>
+
+<!-- Main App -->
+<div class="container" id="mainApp" style="display:none;">
+  <div class="status-indicator" id="statusIndicator">
+    <span class="status-dot"></span>
+    <span class="status-text">检测中...</span>
+  </div>
+
+  <header>
+    <div class="header-bar">
+      <div class="logo-mark">
+        <div class="puzzle-icon">&#9670;</div>
+      </div>
+      <div>
+        <h1><span>职业拼图</span></h1>
+        <div class="subtitle">对话录入 / 智能归类 / 版图点亮</div>
+      </div>
+      <button class="logout-btn" onclick="handleLogout()">退出</button>
+    </div>
+  </header>
+
+  <div class="main-layout">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="label"><div class="dot"></div> 对话录入</div>
+        <div style="font-size:0.68rem;color:var(--text-tertiary);font-family:var(--font-display)" id="msgCount">0 条消息</div>
+      </div>
+      <div class="panel-body">
+        <div class="chat-box">
+          <div class="quick-examples" id="quickExamples"></div>
+          <div class="chat-messages" id="chatMessages"></div>
+          <div class="chat-input-area">
+            <textarea id="chatInput" placeholder="说说你的实习、项目经历..."></textarea>
+            <button class="send-btn" id="sendBtn" onclick="handleSend()">
+              <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="label"><div class="dot"></div> 职业版图</div>
+        <div class="progress-mini" id="statsPercent">0%</div>
+      </div>
+      <div class="panel-body">
+        <div class="map-meta">
+          <div class="legend">
+            <div class="legend-item"><div class="legend-dot active"></div>点亮</div>
+            <div class="legend-item"><div class="legend-dot dim"></div>排除</div>
+            <div class="legend-item"><div class="legend-dot idle"></div>待探索</div>
+          </div>
+        </div>
+        <div class="career-map-grid" id="careerMap"></div>
+        <div class="stats-row">
+          <div class="stat-item"><div class="stat-num accent" id="statsLit">0</div><div class="stat-label">已点亮</div></div>
+          <div class="stat-item"><div class="stat-num" id="statsExcluded">0</div><div class="stat-label">已排除</div></div>
+          <div class="stat-item"><div class="stat-num" id="statsTotal">0</div><div class="stat-label">总板块</div></div>
+          <div class="stat-item"><div class="stat-num accent" id="statsCount">0</div><div class="stat-label">段经历</div></div>
+        </div>
+        <div class="progress-track"><div class="progress-bar-fill" id="progressFill"></div></div>
+        <div class="action-buttons">
+          <button class="action-btn" onclick="showReport()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            查看报告
+          </button>
+          <button class="action-btn" onclick="showResumeModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            生成简历
+          </button>
+          <button class="action-btn" onclick="showInterviewModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            面试准备
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal">
+    <h2 id="modalTitle"></h2>
+    <div class="modal-content" id="modalContent"></div>
+    <button class="modal-close" id="modalCloseBtn" onclick="document.getElementById('modalOverlay').classList.remove('show')">关闭</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== Config ====================
+const API = 'http://localhost:3000/api';
+const BACKEND_URL = 'http://localhost:3000/api';
+let USE_API = true; // will be determined by checkApiStatus()
+let token = localStorage.getItem('cp_token') || '';
+let authMode = 'login';
+let currentUser = null;
+
+// ==================== API Status Check ====================
+async function checkApiStatus() {
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 3000);
+    const res = await fetch(`${BACKEND_URL}/auth/me`, {
+      method: 'GET',
+      signal: controller.signal,
+      headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+    });
+    clearTimeout(timeoutId);
+    USE_API = true;
+  } catch (e) {
+    USE_API = false;
+  }
+  updateStatusIndicator();
+}
+
+function updateStatusIndicator() {
+  const indicator = document.getElementById('statusIndicator');
+  if (!indicator) return;
+  if (USE_API) {
+    indicator.className = 'status-indicator api-mode';
+    indicator.querySelector('.status-text').textContent = 'API Mode';
+  } else {
+    indicator.className = 'status-indicator offline-mode';
+    indicator.querySelector('.status-text').textContent = 'Offline Mode';
+  }
+}
+
+// ==================== Local State Persistence ====================
+function saveState() {
+  try {
+    const dataToSave = {
+      messages: state.messages,
+      litBlocks: state.litBlocks,
+      excludedBlocks: state.excludedBlocks,
+      totalExperiences: state.totalExperiences
+    };
+    localStorage.setItem('cp_state', JSON.stringify(dataToSave));
+  } catch (e) {
+    console.warn('Failed to save state to localStorage:', e);
+  }
+}
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem('cp_state');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      state.messages = parsed.messages || [];
+      state.litBlocks = parsed.litBlocks || {};
+      state.excludedBlocks = parsed.excludedBlocks || {};
+      state.totalExperiences = parsed.totalExperiences || 0;
+      return true;
+    }
+  } catch (e) {
+    console.warn('Failed to load state from localStorage:', e);
+  }
+  return false;
+}
+
+// ==================== Career Data ====================
+const CAREER_BLOCKS = [
+  { id: 'f1', name: '投资银行', icon: '🏦', category: '金融' },
+  { id: 'f2', name: '公募基金', icon: '📈', category: '金融' },
+  { id: 'f3', name: '私募基金', icon: '💼', category: '金融' },
+  { id: 'f4', name: '商业银行', icon: '🏛️', category: '金融' },
+  { id: 'f5', name: '证券公司', icon: '📊', category: '金融' },
+  { id: 'f6', name: '保险', icon: '🛡️', category: '金融' },
+  { id: 'f7', name: '金融科技', icon: '💳', category: '金融' },
+  { id: 'f8', name: '资管/信托', icon: '🏗️', category: '金融' },
+  { id: 'm1', name: '内容运营', icon: '✍️', category: '新媒体' },
+  { id: 'm2', name: '短视频', icon: '🎬', category: '新媒体' },
+  { id: 'm3', name: '用户增长', icon: '📣', category: '新媒体' },
+  { id: 'm4', name: '品牌市场', icon: '🎯', category: '新媒体' },
+  { id: 'm5', name: '数据分析', icon: '📉', category: '新媒体' },
+  { id: 'm6', name: '社群运营', icon: '👥', category: '新媒体' },
+  { id: 'm7', name: '直播电商', icon: '🛒', category: '新媒体' },
+  { id: 'm8', name: '产品运营', icon: '⚙️', category: '新媒体' },
+  { id: 't1', name: '产品经理', icon: '📋', category: '科技' },
+  { id: 't2', name: '前端开发', icon: '🎨', category: '科技' },
+  { id: 't3', name: '后端开发', icon: '🧩', category: '科技' },
+  { id: 't4', name: '算法/AI', icon: '🤖', category: '科技' },
+  { id: 't5', name: '测试/QA', icon: '🔍', category: '科技' },
+  { id: 't6', name: '运维/SRE', icon: '🔧', category: '科技' },
+  { id: 't7', name: '数据科学', icon: '🔬', category: '科技' },
+  { id: 't8', name: 'UI/UX', icon: '🖌️', category: '科技' },
+  { id: 'c1', name: '战略咨询', icon: '🧠', category: '咨询/快消' },
+  { id: 'c2', name: '管理咨询', icon: '📊', category: '咨询/快消' },
+  { id: 'c3', name: '市场研究', icon: '🔍', category: '咨询/快消' },
+  { id: 'c4', name: '快消品牌', icon: '🏪', category: '咨询/快消' },
+  { id: 'c5', name: '零售电商', icon: '🛍️', category: '咨询/快消' },
+  { id: 'c6', name: '供应链', icon: '🚚', category: '咨询/快消' },
+  { id: 'c7', name: '销售/BD', icon: '🤝', category: '咨询/快消' },
+  { id: 'c8', name: '人力资源', icon: '👤', category: '咨询/快消' },
+  { id: 'o1', name: '教育', icon: '📚', category: '其他' },
+  { id: 'o2', name: '法律', icon: '⚖️', category: '其他' },
+  { id: 'o3', name: '医疗/生物', icon: '🔬', category: '其他' },
+  { id: 'o4', name: '建筑/地产', icon: '🏗️', category: '其他' },
+  { id: 'o5', name: '制造/汽车', icon: '🏭', category: '其他' },
+  { id: 'o6', name: '文创/艺术', icon: '🎭', category: '其他' },
+  { id: 'o7', name: '公益/NGO', icon: '🌍', category: '其他' },
+  { id: 'o8', name: '创业/自由', icon: '🚀', category: '其他' }
+];
+
+const QUICK_EXAMPLES = [
+  '我在券商做过行研实习，写了多篇行业报告',
+  '暑假在某互联网公司做产品运营',
+  '用Python写了一个数据分析项目',
+  '在学校社团负责公众号运营',
+  '参加创业比赛，做了商业计划书',
+  '不太喜欢做销售，应酬太多',
+  '学了一下Figma做UI设计',
+  '在快消公司做了品牌策划实习'
+];
+
+const JOB_POSITIONS = [
+  { id: 'content_ops', name: '内容运营' },
+  { id: 'product_mgr', name: '产品经理' },
+  { id: 'data_analyst', name: '数据分析师' },
+  { id: 'marketing', name: '市场营销' },
+  { id: 'consulting', name: '咨询顾问' },
+  { id: 'investment', name: '投行/行研' },
+  { id: 'frontend', name: '前端开发' },
+  { id: 'ux_design', name: 'UX设计师' },
+  { id: 'sales', name: '销售/BD' },
+  { id: 'hr', name: '人力资源' }
+];
+
+// ==================== Classification Rules (for offline mode) ====================
+const CLASSIFY_RULES = [
+  // 金融
+  { keywords: ['投行', '投资银行', 'IPO', '并购', 'M&A', '尽职调查', '路演', '估值模型'], blocks: ['f1'], tags: ['投行'], exclusions: [] },
+  { keywords: ['公募', '基金经理', '基金公司', '基金研究', '基金管理'], blocks: ['f2'], tags: ['公募基金'], exclusions: [] },
+  { keywords: ['私募', 'PE', 'VC', '风投', '私募股权', '创投', '风险投资'], blocks: ['f3'], tags: ['私募/VC'], exclusions: [] },
+  { keywords: ['银行', '信贷', '贷款', '柜员', '对公', '零售银行', '网点'], blocks: ['f4'], tags: ['商业银行'], exclusions: [] },
+  { keywords: ['券商', '证券', '行研', '研究所', '股', '债', '期货', '经纪'], blocks: ['f5'], tags: ['证券/行研'], exclusions: [] },
+  { keywords: ['保险', '精算', '理赔', '保单', '保费', '核保'], blocks: ['f6'], tags: ['保险'], exclusions: [] },
+  { keywords: ['金融科技', 'fintech', '支付', '区块链', '数字货币', '量化交易', '量化'], blocks: ['f7'], tags: ['金融科技'], exclusions: [] },
+  { keywords: ['资管', '信托', '资产配置', '财富管理', '理财', '家族办公室'], blocks: ['f8'], tags: ['资管/信托'], exclusions: [] },
+
+  // 新媒体
+  { keywords: ['公众号', '文章', '文案', '内容创作', '写稿', '编辑', '内容策划', '小红书', '微博'], blocks: ['m1'], tags: ['内容运营'], exclusions: [] },
+  { keywords: ['短视频', '抖音', '快手', 'B站', 'bilibili', '视频剪辑', '剪辑', '拍摄', '镜头', 'vlog'], blocks: ['m2'], tags: ['短视频'], exclusions: [] },
+  { keywords: ['增长', '拉新', '留存', '促活', '转化率', 'DAU', 'MAU', '裂变', '用户运营', '获客'], blocks: ['m3'], tags: ['用户增长'], exclusions: [] },
+  { keywords: ['品牌', '市场', '营销', '推广', '广告', '投放', '媒介', '公关', 'PR'], blocks: ['m4'], tags: ['品牌/市场'], exclusions: [] },
+  { keywords: ['数据', '分析', 'SQL', 'Python', 'Excel', '报表', 'BI', '数据挖掘', '统计', '可视化', '图表'], blocks: ['m5', 't7'], tags: ['数据分析', '数据科学'], exclusions: [] },
+  { keywords: ['社群', '社区', '群运营', '微信群', 'QQ群', '论坛', '粉丝', '私域'], blocks: ['m6'], tags: ['社群运营'], exclusions: [] },
+  { keywords: ['直播', '电商', '淘宝', '拼多多', '京东', '带货', '主播', '运营电商', '店长'], blocks: ['m7'], tags: ['直播电商'], exclusions: [] },
+  { keywords: ['产品运营', '运营活动', '活动策划', '活动运营', '线上活动', '促活', '留存运营'], blocks: ['m8'], tags: ['产品运营'], exclusions: [] },
+
+  // 科技
+  { keywords: ['产品经理', 'PM', '需求分析', '原型', 'axure', 'PRD', '竞品分析', '产品规划', '产品策略'], blocks: ['t1'], tags: ['产品经理'], exclusions: [] },
+  { keywords: ['前端', 'HTML', 'CSS', 'JavaScript', 'JS', 'React', 'Vue', 'Angular', '网页开发', 'web开发', '小程序'], blocks: ['t2'], tags: ['前端开发'], exclusions: [] },
+  { keywords: ['后端', 'Java', 'Go', 'Node', 'Node.js', 'Python后端', 'API', '微服务', '服务端', '服务器', '数据库', 'MySQL', 'Redis'], blocks: ['t3'], tags: ['后端开发'], exclusions: [] },
+  { keywords: ['算法', 'AI', '机器学习', '深度学习', 'NLP', '自然语言', '计算机视觉', '模型训练', 'tensorflow', 'pytorch', 'GPT', '大模型', 'LLM'], blocks: ['t4'], tags: ['算法/AI'], exclusions: [] },
+  { keywords: ['测试', 'QA', '自动化测试', 'Selenium', '质量保证', 'bug', '测试用例', '性能测试'], blocks: ['t5'], tags: ['测试/QA'], exclusions: [] },
+  { keywords: ['运维', 'SRE', 'DevOps', 'Docker', 'K8s', 'Kubernetes', '部署', 'CI/CD', '云', 'AWS', '阿里云'], blocks: ['t6'], tags: ['运维/SRE'], exclusions: [] },
+  { keywords: ['数据科学', '数据挖掘', '机器学习', '特征工程', '数据建模', '大数据', 'Hadoop', 'Spark'], blocks: ['t7'], tags: ['数据科学'], exclusions: [] },
+  { keywords: ['UI', 'UX', 'Figma', 'Sketch', '交互设计', '用户体验', '界面设计', '原型设计', '设计系统', 'figma'], blocks: ['t8'], tags: ['UI/UX'], exclusions: [] },
+
+  // 咨询/快消
+  { keywords: ['战略', '咨询', 'MBB', '麦肯锡', '波士顿', '贝恩', '尽职调查'], blocks: ['c1', 'c2'], tags: ['战略咨询', '管理咨询'], exclusions: [] },
+  { keywords: ['管理咨询', '流程优化', '组织变革', '数字化转型'], blocks: ['c2'], tags: ['管理咨询'], exclusions: [] },
+  { keywords: ['市场研究', '调研', '消费者洞察', '问卷', '焦点小组', '尼尔森', '凯度'], blocks: ['c3'], tags: ['市场研究'], exclusions: [] },
+  { keywords: ['快消', 'FMCG', '宝洁', '联合利华', '欧莱雅', '雀巢', '消费品', '日化', '美妆'], blocks: ['c4'], tags: ['快消品牌'], exclusions: [] },
+  { keywords: ['零售', '电商运营', '供应链', '采购', '库存', '物流', '仓储'], blocks: ['c5', 'c6'], tags: ['零售电商', '供应链'], exclusions: [] },
+  { keywords: ['销售', 'BD', '商务拓展', '客户经理', '大客户', '渠道', '代理商', 'KA'], blocks: ['c7'], tags: ['销售/BD'], exclusions: [] },
+  { keywords: ['HR', '人力资源', '招聘', '猎头', '薪酬', '绩效', '组织发展', '培训', 'HRBP'], blocks: ['c8'], tags: ['人力资源'], exclusions: [] },
+
+  // 其他
+  { keywords: ['教育', '教学', '老师', '培训师', '课程设计', '在线教育', '辅导'], blocks: ['o1'], tags: ['教育'], exclusions: [] },
+  { keywords: ['法律', '律师', '法务', '合同', '合规', '知识产权', '知识产权'], blocks: ['o2'], tags: ['法律'], exclusions: [] },
+  { keywords: ['医疗', '生物', '医药', '制药', '临床', '生命科学', '基因', '医疗健康'], blocks: ['o3'], tags: ['医疗/生物'], exclusions: [] },
+  { keywords: ['建筑', '地产', '房地产', '施工', '城市规划', '土木'], blocks: ['o4'], tags: ['建筑/地产'], exclusions: [] },
+  { keywords: ['制造', '工厂', '汽车', '新能源车', '自动化产线', '工艺', '质量管控'], blocks: ['o5'], tags: ['制造/汽车'], exclusions: [] },
+  { keywords: ['文创', '艺术', '设计', '创意', '文化', '展览', '策展', '音乐', '影视'], blocks: ['o6'], tags: ['文创/艺术'], exclusions: [] },
+  { keywords: ['公益', 'NGO', '志愿者', '社会企业', '可持续发展', 'ESG'], blocks: ['o7'], tags: ['公益/NGO'], exclusions: [] },
+  { keywords: ['创业', '自由职业', '自由', '独立', '个体', '副业', '创业比赛', '商业计划', 'BP'], blocks: ['o8'], tags: ['创业/自由'], exclusions: [] },
+
+  // 排除规则（负向关键词）
+  { keywords: ['不喜欢', '不想', '不感兴趣', '讨厌', '反感', '拒绝', '排斥', '不想做', '不喜欢做', '不想去', '不想干', '不想从事', '不考虑', '绝对不做', '不干', '算了', '算了不做', '别想了'], blocks: [], tags: [], exclusions: ['exclude'] }
+];
+
+// ==================== Local Classification ====================
+function classifyLocally(text) {
+  const textLower = text.toLowerCase();
+  const matchedBlocks = new Set();
+  const matchedTags = [];
+  const matchedExclusions = [];
+  let hasNegativeSentiment = false;
+
+  for (const rule of CLASSIFY_RULES) {
+    const isMatch = rule.keywords.some(kw => textLower.includes(kw.toLowerCase()));
+    if (isMatch) {
+      if (rule.exclusions.includes('exclude')) {
+        hasNegativeSentiment = true;
+      } else {
+        rule.blocks.forEach(b => matchedBlocks.add(b));
+        rule.tags.forEach(t => { if (!matchedTags.includes(t)) matchedTags.push(t); });
+      }
+    }
+  }
+
+  // If negative sentiment, try to find which blocks to exclude
+  if (hasNegativeSentiment) {
+    // Scan for block names or related keywords mentioned negatively
+    for (const block of CAREER_BLOCKS) {
+      if (textLower.includes(block.name.toLowerCase())) {
+        matchedExclusions.push(block.id);
+      }
+    }
+  }
+
+  return {
+    blocks: [...matchedBlocks],
+    tags: matchedTags,
+    exclusions: matchedExclusions,
+    replyText: generateLocalReply(matchedTags, matchedBlocks, matchedExclusions)
+  };
+}
+
+function generateLocalReply(tags, blocks, exclusions) {
+  if (exclusions.length > 0) {
+    const names = exclusions.map(id => {
+      const b = CAREER_BLOCKS.find(bl => bl.id === id);
+      return b ? b.name : id;
+    });
+    return `好的，已帮你标记排除「${names.join('、')}」方向，后面不会再推荐相关板块。`;
+  }
+
+  if (tags.length === 0) {
+    return '收到！不过暂时没匹配到明确的职业方向，你可以再详细说说具体做了什么，或者用了什么工具、达成了什么成果。';
+  }
+
+  const blockNames = blocks.map(id => {
+    const b = CAREER_BLOCKS.find(bl => bl.id === id);
+    return b ? `${b.icon}${b.name}` : id;
+  });
+
+  let reply = `不错！这段经历涉及「${tags.join('、')}」方向。`;
+  if (blockNames.length > 0) {
+    reply += `为你点亮了 ${blockNames.join(' ')} 板块。`;
+  }
+  reply += '继续聊聊其他经历吧！';
+  return reply;
+}
+
+// ==================== State ====================
+const state = {
+  messages: [],
+  litBlocks: {},
+  excludedBlocks: {},
+  totalExperiences: 0,
+  isProcessing: false
+};
+
+// ==================== Auth ====================
+function toggleAuthMode() {
+  authMode = authMode === 'login' ? 'register' : 'login';
+  const nameInput = document.getElementById('authName');
+  const btn = document.getElementById('authBtn');
+  const toggle = document.getElementById('authToggle');
+  if (authMode === 'register') {
+    nameInput.style.display = 'block';
+    btn.textContent = '注册';
+    toggle.innerHTML = '已有账号？<span onclick="toggleAuthMode()">登录</span>';
+  } else {
+    nameInput.style.display = 'none';
+    btn.textContent = '登录';
+    toggle.innerHTML = '还没有账号？<span onclick="toggleAuthMode()">注册</span>';
+  }
+  document.getElementById('authError').textContent = '';
+}
+
+async function handleAuth() {
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  const name = document.getElementById('authName').value.trim();
+  const errEl = document.getElementById('authError');
+  const btn = document.getElementById('authBtn');
+  errEl.textContent = '';
+
+  if (!email || !password) { errEl.textContent = '请输入邮箱和密码'; return; }
+  btn.disabled = true;
+
+  if (USE_API) {
+    try {
+      const endpoint = authMode === 'login' ? '/auth/login' : '/auth/register';
+      const body = authMode === 'login' ? { email, password } : { email, password, name };
+      const res = await fetch(`${API}${endpoint}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || '操作失败');
+
+      token = data.token;
+      currentUser = data.user || { email, name: name || email.split('@')[0] };
+      localStorage.setItem('cp_token', token);
+      localStorage.setItem('cp_user', JSON.stringify(currentUser));
+      document.getElementById('authOverlay').classList.add('hidden');
+      document.getElementById('mainApp').style.display = 'block';
+      await loadUserData();
+      initApp();
+    } catch (err) {
+      errEl.textContent = err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  } else {
+    // Offline/localStorage auth fallback
+    currentUser = { email, name: name || email.split('@')[0] };
+    localStorage.setItem('cp_user', JSON.stringify(currentUser));
+    // Use email as a simple local token
+    token = 'local_' + email;
+    localStorage.setItem('cp_token', token);
+    document.getElementById('authOverlay').classList.add('hidden');
+    document.getElementById('mainApp').style.display = 'block';
+    loadUserData();
+    initApp();
+    btn.disabled = false;
+  }
+}
+
+function handleLogout() {
+  token = '';
+  currentUser = null;
+  localStorage.removeItem('cp_token');
+  localStorage.removeItem('cp_user');
+  document.getElementById('authOverlay').classList.remove('hidden');
+  document.getElementById('mainApp').style.display = 'none';
+  state.messages = []; state.litBlocks = {}; state.excludedBlocks = {}; state.totalExperiences = 0;
+}
+
+async function loadUserData() {
+  if (USE_API) {
+    try {
+      // Load experiences from server
+      const expRes = await fetch(`${API}/experiences`, { headers: { 'Authorization': `Bearer ${token}` } });
+      const expData = await expRes.json();
+      const experiences = expData.experiences || [];
+
+      // Load unlocked blocks from server
+      const blockRes = await fetch(`${API}/blocks/unlocked`, { headers: { 'Authorization': `Bearer ${token}` } });
+      const blockData = await blockRes.json();
+
+      // Rebuild state from server data
+      state.messages = [];
+      state.litBlocks = {};
+      state.excludedBlocks = {};
+      state.totalExperiences = 0;
+
+      // Add welcome message
+      state.messages.push({ type: 'ai', text: '嗨，我是你的拼图助手。跟我讲讲你最近的一段实习或项目经历吧，不用很正式，像聊天一样说就可以。' });
+
+      // Reconstruct from experiences
+      for (const exp of experiences) {
+        state.messages.push({ type: 'user', text: exp.content });
+        const analysis = exp.ai_analysis || {};
+        state.messages.push({ type: 'ai', text: analysis.replyText || '已记录。' });
+        if (analysis.tags && analysis.tags.length > 0) {
+          state.messages.push({ type: 'analysis', text: '', tags: analysis.tags, exclusions: analysis.exclusions || [] });
+        }
+        (analysis.blocks || []).forEach(b => { state.litBlocks[b] = (state.litBlocks[b] || 0) + 1; });
+        (analysis.exclusions || []).forEach(e => { state.excludedBlocks[e] = true; });
+        state.totalExperiences++;
+      }
+
+      // Also rebuild from unlocked blocks in case experiences were deleted
+      for (const ub of (blockData.unlocked || [])) {
+        if (!state.litBlocks[ub.block_id]) state.litBlocks[ub.block_id] = 1;
+      }
+    } catch (err) {
+      console.error('Load user data error:', err);
+      state.messages = [{ type: 'ai', text: '欢迎回来！告诉我你做过什么。' }];
+    }
+  } else {
+    // Offline: restore from localStorage
+    const restored = loadState();
+    if (!restored || state.messages.length === 0) {
+      state.messages = [{ type: 'ai', text: '嗨，我是你的拼图助手（离线模式）。跟我讲讲你最近的一段实习或项目经历吧，数据会保存在本地浏览器中。' }];
+    }
+  }
+}
+
+// ==================== Chat ====================
+function addMessage(type, text, tags, exclusions) {
+  const msg = { type, text };
+  if (tags) msg.tags = tags;
+  if (exclusions) msg.exclusions = exclusions;
+  state.messages.push(msg);
+  renderMessages();
+  document.getElementById('msgCount').textContent = state.messages.length + ' 条消息';
+}
+
+function renderMessages() {
+  const container = document.getElementById('chatMessages');
+  container.innerHTML = '';
+  for (const msg of state.messages) {
+    const div = document.createElement('div');
+    div.className = `msg ${msg.type}`;
+    if (msg.type === 'analysis') {
+      let html = '<div class="analysis-title">CLASSIFICATION</div>';
+      if (msg.tags && msg.tags.length > 0) {
+        html += '<div class="tags-row">';
+        msg.tags.forEach(t => { html += `<span class="tag lit">${t}</span>`; });
+        html += '</div>';
+      }
+      if (msg.exclusions && msg.exclusions.length > 0) {
+        html += '<div class="tags-row" style="margin-top:6px">';
+        msg.exclusions.forEach(e => {
+          const block = CAREER_BLOCKS.find(b => b.id === e);
+          if (block) html += `<span class="tag excluded">${block.name}</span>`;
+        });
+        html += '</div>';
+      }
+      div.innerHTML = html;
+    } else {
+      div.textContent = msg.text;
+    }
+    container.appendChild(div);
+  }
+  container.scrollTop = container.scrollHeight;
+}
+
+function showTyping() {
+  const container = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'typing-indicator';
+  div.id = 'typingIndicator';
+  div.innerHTML = '<span></span><span></span><span></span>';
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function hideTyping() {
+  const el = document.getElementById('typingIndicator');
+  if (el) el.remove();
+}
+
+async function handleSend() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text || state.isProcessing) return;
+
+  state.isProcessing = true;
+  document.getElementById('sendBtn').disabled = true;
+  input.value = '';
+  addMessage('user', text);
+  showTyping();
+
+  if (USE_API) {
+    try {
+      const res = await fetch(`${API}/experiences`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ content: text })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || '保存失败');
+
+      hideTyping();
+      const analysis = data.analysis || {};
+
+      // Update state
+      (analysis.blocks || []).forEach(b => { state.litBlocks[b] = (state.litBlocks[b] || 0) + 1; });
+      (analysis.exclusions || []).forEach(e => { state.excludedBlocks[e] = true; });
+      state.totalExperiences++;
+
+      addMessage('ai', analysis.replyText || '已记录！');
+
+      if ((analysis.tags && analysis.tags.length > 0) || (analysis.exclusions && analysis.exclusions.length > 0)) {
+        setTimeout(() => {
+          addMessage('analysis', '', analysis.tags, analysis.exclusions);
+          renderCareerMap();
+          updateStats();
+          saveState();
+        }, 300);
+      } else {
+        renderCareerMap();
+        updateStats();
+        saveState();
+      }
+    } catch (err) {
+      hideTyping();
+      // Fallback to local classification
+      const analysis = classifyLocally(text);
+      (analysis.blocks || []).forEach(b => { state.litBlocks[b] = (state.litBlocks[b] || 0) + 1; });
+      (analysis.exclusions || []).forEach(e => { state.excludedBlocks[e] = true; });
+      state.totalExperiences++;
+      addMessage('ai', analysis.replyText);
+      if ((analysis.tags && analysis.tags.length > 0) || (analysis.exclusions && analysis.exclusions.length > 0)) {
+        setTimeout(() => {
+          addMessage('analysis', '', analysis.tags, analysis.exclusions);
+          renderCareerMap();
+          updateStats();
+          saveState();
+        }, 300);
+      } else {
+        renderCareerMap();
+        updateStats();
+        saveState();
+      }
+    } finally {
+      state.isProcessing = false;
+      document.getElementById('sendBtn').disabled = false;
+    }
+  } else {
+    // Offline mode: use local classification
+    hideTyping();
+    const analysis = classifyLocally(text);
+    (analysis.blocks || []).forEach(b => { state.litBlocks[b] = (state.litBlocks[b] || 0) + 1; });
+    (analysis.exclusions || []).forEach(e => { state.excludedBlocks[e] = true; });
+    state.totalExperiences++;
+    addMessage('ai', analysis.replyText);
+    if ((analysis.tags && analysis.tags.length > 0) || (analysis.exclusions && analysis.exclusions.length > 0)) {
+      setTimeout(() => {
+        addMessage('analysis', '', analysis.tags, analysis.exclusions);
+        renderCareerMap();
+        updateStats();
+        saveState();
+      }, 300);
+    } else {
+      renderCareerMap();
+      updateStats();
+      saveState();
+    }
+    state.isProcessing = false;
+    document.getElementById('sendBtn').disabled = false;
+  }
+}
+
+// ==================== Career Map ====================
+function renderCareerMap() {
+  const container = document.getElementById('careerMap');
+  container.innerHTML = '';
+  let currentCategory = '';
+  CAREER_BLOCKS.forEach((block, i) => {
+    if (block.category !== currentCategory) {
+      currentCategory = block.category;
+      const label = document.createElement('div');
+      label.className = 'category-label';
+      label.textContent = block.category;
+      container.appendChild(label);
+    }
+    const div = document.createElement('div');
+    div.className = 'career-block';
+    div.dataset.id = block.id;
+    div.style.animationDelay = (i * 12) + 'ms';
+    const count = state.litBlocks[block.id] || 0;
+    const isExcluded = state.excludedBlocks[block.id];
+    if (count > 0) div.classList.add('lit');
+    else if (isExcluded) div.classList.add('excluded');
+    div.innerHTML = `<div class="icon">${block.icon}</div><div class="name">${block.name}</div>${count > 0 ? `<div class="count">x${count}</div>` : ''}`;
+    div.addEventListener('click', () => showBlockDetail(block));
+    container.appendChild(div);
+  });
+}
+
+function showBlockDetail(block) {
+  const count = state.litBlocks[block.id] || 0;
+  const isExcluded = state.excludedBlocks[block.id];
+  document.getElementById('modalTitle').innerHTML = `${block.icon} ${block.name}`;
+  document.getElementById('modalContent').innerHTML = `<span class="highlight">所属领域：</span>${block.category}
+<span class="highlight">当前状态：</span>${count > 0 ? '已点亮' : isExcluded ? '已排除' : '待探索'}
+${count > 0 ? '<span class="highlight">相关经历：</span>' + count + ' 段' : ''}
+${isExcluded ? '<span class="dim">已被标记为不感兴趣的方向</span>' : ''}
+
+<span class="highlight">提示：</span>在对话中描述相关经历可以点亮这个板块，或告诉我"不喜欢/不想做XX"来排除它。`;
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+function closeModal(event) {
+  if (event.target === event.currentTarget) event.target.classList.remove('show');
+}
+
+// ==================== Stats ====================
+function updateStats() {
+  const total = CAREER_BLOCKS.length;
+  const litCount = Object.keys(state.litBlocks).length;
+  const excludedCount = Object.keys(state.excludedBlocks).length;
+  const exploredPercent = Math.round(((litCount + excludedCount) / total) * 100);
+  document.getElementById('statsPercent').textContent = exploredPercent + '%';
+  document.getElementById('statsLit').textContent = litCount;
+  document.getElementById('statsExcluded').textContent = excludedCount;
+  document.getElementById('statsTotal').textContent = total;
+  document.getElementById('statsCount').textContent = state.totalExperiences;
+  document.getElementById('progressFill').style.width = exploredPercent + '%';
+}
+
+// ==================== Report ====================
+function showToast(text) {
+  const toast = document.getElementById('toast');
+  toast.textContent = text;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+function showReport() {
+  if (state.totalExperiences === 0) { showToast('还没有记录任何经历，先去聊聊吧'); return; }
+  const total = CAREER_BLOCKS.length;
+  const litCount = Object.keys(state.litBlocks).length;
+  const excludedCount = Object.keys(state.excludedBlocks).length;
+  const categoryStats = {};
+  for (const block of CAREER_BLOCKS) {
+    if (!categoryStats[block.category]) categoryStats[block.category] = { lit: 0, excluded: 0, total: 0 };
+    categoryStats[block.category].total++;
+    if (state.litBlocks[block.id]) categoryStats[block.category].lit++;
+    if (state.excludedBlocks[block.id]) categoryStats[block.category].excluded++;
+  }
+  let report = `<span class="highlight">已记录经历：</span>${state.totalExperiences} 段\n`;
+  report += `<span class="highlight">探索进度：</span>${Math.round(((litCount + excludedCount) / total) * 100)}%\n\n`;
+  report += `<span class="highlight">各领域详情</span>\n`;
+  for (const [cat, stat] of Object.entries(categoryStats)) {
+    const filled = '\u2588'.repeat(stat.lit);
+    const empty = '\u2591'.repeat(stat.total - stat.lit);
+    report += `${cat}  <span class="highlight">${filled}${empty}</span>  ${stat.lit}/${stat.total}\n`;
+    if (stat.excluded > 0) report += `  <span class="dim">已排除 ${stat.excluded} 个</span>\n`;
+  }
+  report += `\n<span class="highlight">已点亮板块</span>\n`;
+  for (const [blockId, count] of Object.entries(state.litBlocks)) {
+    const block = CAREER_BLOCKS.find(b => b.id === blockId);
+    if (block) report += `${block.icon} ${block.name}  <span class="highlight">x${count}</span>\n`;
+  }
+  if (excludedCount > 0) {
+    report += `\n<span class="highlight">已排除板块</span>\n`;
+    for (const blockId of Object.keys(state.excludedBlocks)) {
+      const block = CAREER_BLOCKS.find(b => b.id === blockId);
+      if (block) report += `${block.icon} ${block.name}  <span class="dim">x</span>\n`;
+    }
+  }
+  report += `\n<span class="highlight">AI 洞察</span>\n`;
+  let maxCat = '', maxLit = 0;
+  for (const [cat, stat] of Object.entries(categoryStats)) { if (stat.lit > maxLit) { maxLit = stat.lit; maxCat = cat; } }
+  if (maxLit > 0) report += `你在「${maxCat}」方向积累最多（${maxLit}个板块），这是你的优势领域。\n`;
+  const unexplored = Object.entries(categoryStats).filter(([_, s]) => s.lit === 0 && s.excluded === 0).map(([c]) => c);
+  if (unexplored.length > 0) report += `尚未涉及：「${unexplored.join('、')}」领域，可以考虑了解一下。\n`;
+  document.getElementById('modalTitle').innerHTML = '&#9670; 职业探索报告';
+  document.getElementById('modalContent').innerHTML = report;
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+// ==================== Resume ====================
+async function showResumeModal() {
+  if (state.totalExperiences === 0) { showToast('还没有经历记录，先聊聊吧'); return; }
+  let html = '<select class="modal-select" id="resumePosition"><option value="">选择目标岗位...</option>';
+  JOB_POSITIONS.forEach(p => { html += `<option value="${p.id}">${p.name}</option>`; });
+  html += '</select>';
+  html += '<div id="resumeResult"></div>';
+  document.getElementById('modalTitle').innerHTML = '&#9670; 生成简历';
+  document.getElementById('modalContent').innerHTML = html;
+  document.getElementById('modalOverlay').classList.add('show');
+
+  document.getElementById('resumePosition').addEventListener('change', async function() {
+    if (!this.value) return;
+    const resultEl = document.getElementById('resumeResult');
+
+    if (USE_API) {
+      resultEl.innerHTML = '<div class="loading-spinner"></div><p style="text-align:center;color:var(--text-tertiary);font-size:0.82rem;">AI 正在生成简历...</p>';
+      try {
+        const res = await fetch(`${API}/resumes/generate`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+          body: JSON.stringify({ positionId: this.value })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || '生成失败');
+        const resume = data.resume || {};
+        const content = resume.content || resume;
+        let rHtml = `<textarea class="modal-textarea" id="resumeEditable">`;
+        if (content.summary) rHtml += `【个人总结】\n${content.summary}\n\n`;
+        if (content.experiences) {
+          rHtml += `【实习/项目经历】\n`;
+          content.experiences.forEach(exp => {
+            rHtml += `${exp.title}  ${exp.period || ''}\n${exp.description}\n`;
+            if (exp.highlights) rHtml += `亮点：${exp.highlights.join('、')}\n`;
+            rHtml += '\n';
+          });
+        }
+        if (content.skills && content.skills.length > 0) rHtml += `【技能】\n${content.skills.join('、')}`;
+        rHtml += '</textarea>';
+        rHtml += '<button class="modal-btn-secondary" onclick="copyResume()">复制简历文本</button>';
+        resultEl.innerHTML = rHtml;
+      } catch (err) {
+        // Fallback to local generation
+        const positionName = this.options[this.selectedIndex].text;
+        resultEl.innerHTML = generateLocalResume(positionName);
+      }
+    } else {
+      // Offline: generate resume from local state
+      const positionName = this.options[this.selectedIndex].text;
+      resultEl.innerHTML = generateLocalResume(positionName);
+    }
+  });
+}
+
+function generateLocalResume(targetPosition) {
+  // Extract experiences from messages
+  const experiences = [];
+  const skills = new Set();
+  state.messages.forEach(msg => {
+    if (msg.type === 'user') {
+      experiences.push(msg.text);
+    }
+    if (msg.type === 'analysis' && msg.tags) {
+      msg.tags.forEach(t => skills.add(t));
+    }
+  });
+
+  // Extract skills from experience text
+  const skillKeywords = ['Python', 'Java', 'SQL', 'Excel', 'R', 'Tableau', 'Figma', 'React', 'Vue', 'JavaScript', 'HTML', 'CSS', 'Node.js', 'Go', 'Docker', 'Git', 'Axure', 'PRD', 'SPSS', 'SAS', 'PowerPoint', 'Word', 'Photoshop', 'Illustrator', 'Premiere'];
+  skillKeywords.forEach(sk => {
+    experiences.forEach(exp => {
+      if (exp.toLowerCase().includes(sk.toLowerCase())) skills.add(sk);
+    });
+  });
+
+  const userName = currentUser ? currentUser.name : '候选人';
+  const userEmail = currentUser ? currentUser.email : '';
+
+  let resumeText = `【个人简历 - ${targetPosition}】\n\n`;
+  resumeText += `姓名：${userName}\n`;
+  if (userEmail) resumeText += `邮箱：${userEmail}\n`;
+  resumeText += `\n【目标岗位】${targetPosition}\n\n`;
+
+  if (skills.size > 0) {
+    resumeText += `【技能】${[...skills].join('、')}\n\n`;
+  }
+
+  resumeText += `【经历描述】\n`;
+  experiences.forEach((exp, i) => {
+    resumeText += `${i + 1}. ${exp}\n\n`;
+  });
+
+  // Add lit blocks as strengths
+  const litBlocks = Object.keys(state.litBlocks).map(id => {
+    const b = CAREER_BLOCKS.find(bl => bl.id === id);
+    return b ? `${b.icon}${b.name}` : id;
+  });
+  if (litBlocks.length > 0) {
+    resumeText += `【相关领域】${litBlocks.join('、')}\n`;
+  }
+
+  let html = `<textarea class="modal-textarea" id="resumeEditable">${resumeText}</textarea>`;
+  html += '<button class="modal-btn-secondary" onclick="copyResume()">复制简历文本</button>';
+  html += '<p style="color:var(--text-tertiary);font-size:0.75rem;margin-top:8px;">离线模式生成，可手动编辑完善</p>';
+  return html;
+}
+
+function copyResume() {
+  const ta = document.getElementById('resumeEditable');
+  if (ta) { navigator.clipboard.writeText(ta.value).then(() => showToast('已复制到剪贴板')); }
+}
+
+// ==================== Interview ====================
+async function showInterviewModal() {
+  if (state.totalExperiences === 0) { showToast('还没有经历记录，先聊聊吧'); return; }
+  let html = '<select class="modal-select" id="interviewPosition"><option value="">选择目标岗位...</option>';
+  JOB_POSITIONS.forEach(p => { html += `<option value="${p.id}">${p.name}</option>`; });
+  html += '</select>';
+  html += '<div id="interviewResult"></div>';
+  document.getElementById('modalTitle').innerHTML = '&#9670; 面试准备';
+  document.getElementById('modalContent').innerHTML = html;
+  document.getElementById('modalOverlay').classList.add('show');
+
+  document.getElementById('interviewPosition').addEventListener('change', async function() {
+    if (!this.value) return;
+    const resultEl = document.getElementById('interviewResult');
+
+    if (USE_API) {
+      resultEl.innerHTML = '<div class="loading-spinner"></div><p style="text-align:center;color:var(--text-tertiary);font-size:0.82rem;">AI 正在生成面试题...</p>';
+      try {
+        const res = await fetch(`${API}/resumes/interview`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+          body: JSON.stringify({ positionId: this.value })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || '生成失败');
+        const questions = data.questions || [];
+        const typeLabels = { experience: '经历深挖', thinking: '思维认知', scenario: '情景模拟' };
+        let qHtml = `<p style="font-size:0.82rem;color:var(--text-tertiary);margin-bottom:14px;">共 ${questions.length} 道题，用 STAR 法则准备</p>`;
+        questions.forEach((q, i) => {
+          qHtml += `<div class="question-card"><div class="q-type">${typeLabels[q.type] || '综合'}</div><div class="q-text">${i + 1}. ${q.question}</div><div class="q-hint">思路：${q.suggestedAnswer || ''}</div></div>`;
+        });
+        resultEl.innerHTML = qHtml;
+      } catch (err) {
+        // Fallback to local generation
+        const positionName = this.options[this.selectedIndex].text;
+        resultEl.innerHTML = generateLocalInterviewQuestions(positionName);
+      }
+    } else {
+      // Offline: generate interview questions from local state
+      const positionName = this.options[this.selectedIndex].text;
+      resultEl.innerHTML = generateLocalInterviewQuestions(positionName);
+    }
+  });
+}
+
+function generateLocalInterviewQuestions(targetPosition) {
+  // Extract experiences from messages
+  const experiences = [];
+  state.messages.forEach(msg => {
+    if (msg.type === 'user') experiences.push(msg.text);
+  });
+
+  // Question templates per position type
+  const questionTemplates = {
+    '内容运营': [
+      { type: '经历深挖', question: '请用 STAR 法则描述你最有成就感的一次内容运营经历。', hint: 'Situation-背景, Task-任务, Action-行动, Result-结果（用数据说话）' },
+      { type: '思维认知', question: '你认为一篇好的内容应该具备哪些要素？如何衡量内容的效果？', hint: '从内容质量、用户价值、传播力、数据指标等维度分析' },
+      { type: '情景模拟', question: '如果公众号的阅读量突然下降了 30%，你会怎么分析和应对？', hint: '从内容、渠道、用户、竞品四个方向排查' }
+    ],
+    '产品经理': [
+      { type: '经历深挖', question: '请介绍一个你主导或参与过的产品需求，从发现到上线的完整过程。', hint: '需求发现 -> 分析 -> PRD -> 开发 -> 上线 -> 迭代' },
+      { type: '思维认知', question: '你如何判断一个需求是伪需求还是真需求？', hint: '用户场景、频次、付费意愿、竞品验证' },
+      { type: '情景模拟', question: '如果开发团队说你的需求无法在 deadline 前完成，你会怎么处理？', hint: '优先级排序、MVP、资源协调、沟通策略' }
+    ],
+    '数据分析师': [
+      { type: '经历深挖', question: '请描述一次你通过数据分析驱动业务决策的经历。', hint: '问题定义 -> 数据获取 -> 分析方法 -> 结论 -> 落地' },
+      { type: '思维认知', question: '你觉得数据分析中最重要的能力是什么？', hint: '业务理解、数据敏感度、逻辑思维、沟通能力' },
+      { type: '情景模拟', question: '如果业务方让你分析的指标和实际业务目标不一致，你会怎么做？', hint: '理解真实目标、对齐指标、沟通权衡' }
+    ],
+    '市场营销': [
+      { type: '经历深挖', question: '请分享一个你策划的营销活动案例，包括目标和效果。', hint: '活动目标、创意策略、渠道选择、预算分配、数据复盘' },
+      { type: '思维认知', question: '在数字营销时代，你如何看待品牌建设和效果投放的关系？', hint: '长期 vs 短期、品效合一、全链路营销' },
+      { type: '情景模拟', question: '给你 10 万预算推广一个新产品，你会怎么花？', hint: '目标人群、渠道策略、预算分配、KPI设定' }
+    ],
+    '咨询顾问': [
+      { type: '经历深挖', question: '请描述一个你做过的调研分析项目，你的方法论是什么？', hint: '框架搭建、数据收集、分析工具、结论输出' },
+      { type: '思维认知', question: '你怎么理解"结构化思维"？举一个实际例子。', hint: 'MECE 原则、金字塔原理、假设驱动' },
+      { type: '情景模拟', question: '如果客户对你的建议有异议，你会怎么处理？', hint: '倾听理解、数据佐证、方案调整、共识推进' }
+    ],
+    '投行/行研': [
+      { type: '经历深挖', question: '请详细介绍一篇你写过的行业研究报告。', hint: '行业概况、竞争格局、财务分析、估值模型、投资建议' },
+      { type: '思维认知', question: '你如何判断一个行业的投资价值？', hint: '市场规模、增长率、竞争壁垒、政策环境' },
+      { type: '情景模拟', question: '如果让你覆盖一个全新的行业，你会在一周内完成哪些工作？', hint: '快速学习框架、专家访谈、数据搜集、观点形成' }
+    ],
+    '前端开发': [
+      { type: '经历深挖', question: '请介绍一个你最有技术挑战的前端项目。', hint: '技术栈、架构设计、难点解决、性能优化' },
+      { type: '思维认知', question: '你如何保证前端代码的质量和可维护性？', hint: '代码规范、组件化、测试、文档、code review' },
+      { type: '情景模拟', question: '如果页面加载速度很慢，你会从哪些方面优化？', hint: '资源加载、渲染优化、缓存策略、CDN、代码分割' }
+    ],
+    'UX设计师': [
+      { type: '经历深挖', question: '请描述一个你从用户研究到最终设计交付的完整项目。', hint: '用户研究 -> 信息架构 -> 原型设计 -> 可用性测试 -> 迭代' },
+      { type: '思维认知', question: '你怎么理解"用户体验"的核心？', hint: '可用性、可访问性、情感化、一致性' },
+      { type: '情景模拟', question: '如果产品经理的需求和用户体验有冲突，你会怎么处理？', hint: '用户数据、A/B测试、折中方案、沟通策略' }
+    ],
+    '销售/BD': [
+      { type: '经历深挖', question: '请分享一个你成功签下客户的经历。', hint: '客户画像、触达方式、需求挖掘、方案呈现、促成签约' },
+      { type: '思维认知', question: '你认为做好销售最核心的能力是什么？', hint: '沟通力、共情力、专业度、抗压能力' },
+      { type: '情景模拟', question: '客户对你的产品价格有异议，说竞品更便宜，你怎么应对？', hint: '价值差异化、ROI分析、成功案例、灵活方案' }
+    ],
+    '人力资源': [
+      { type: '经历深挖', question: '请介绍一个你主导的招聘或培训项目。', hint: '需求分析、方案设计、执行落地、效果评估' },
+      { type: '思维认知', question: '你如何衡量 HR 工作的价值和效果？', hint: '量化指标、员工满意度、业务支撑、组织效能' },
+      { type: '情景模拟', question: '如果一位核心员工想要离职，你会怎么挽留？', hint: '了解原因、解决痛点、发展规划、情感连接' }
+    ]
+  };
+
+  // Get questions for this position, or generate generic ones
+  const specificQuestions = questionTemplates[targetPosition] || [];
+
+  // Also generate experience-based questions
+  const experienceQuestions = experiences.slice(0, 3).map((exp, i) => ({
+    type: '经历深挖',
+    question: `你在经历中提到"${exp.substring(0, 30)}${exp.length > 30 ? '...' : ''}"，能详细讲讲当时的背景、你的具体职责和成果吗？`,
+    hint: '用 STAR 法则组织回答：情境、任务、行动、结果'
+  }));
+
+  const allQuestions = [...experienceQuestions, ...specificQuestions];
+
+  const typeLabels = { experience: '经历深挖', thinking: '思维认知', scenario: '情景模拟' };
+  let qHtml = `<p style="font-size:0.82rem;color:var(--text-tertiary);margin-bottom:14px;">共 ${allQuestions.length} 道题（离线模式生成），用 STAR 法则准备</p>`;
+  allQuestions.forEach((q, i) => {
+    qHtml += `<div class="question-card"><div class="q-type">${typeLabels[q.type] || '综合'}</div><div class="q-text">${i + 1}. ${q.question}</div><div class="q-hint">思路：${q.hint || ''}</div></div>`;
+  });
+  return qHtml;
+}
+
+// ==================== Init ====================
+function initApp() {
+  const examplesContainer = document.getElementById('quickExamples');
+  QUICK_EXAMPLES.forEach(text => {
+    const chip = document.createElement('span');
+    chip.className = 'example-chip';
+    chip.textContent = text.length > 18 ? text.substring(0, 18) + '...' : text;
+    chip.title = text;
+    chip.addEventListener('click', () => { document.getElementById('chatInput').value = text; handleSend(); });
+    examplesContainer.appendChild(chip);
+  });
+
+  renderCareerMap();
+  renderMessages();
+  updateStats();
+
+  document.getElementById('chatInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
+  });
+}
+
+// ==================== Bootstrap ====================
+(async function() {
+  // Check API status first
+  await checkApiStatus();
+
+  // Try to load saved user info from localStorage
+  const savedUser = localStorage.getItem('cp_user');
+  if (savedUser) {
+    try { currentUser = JSON.parse(savedUser); } catch(e) {}
+  }
+
+  if (token) {
+    if (USE_API) {
+      try {
+        const res = await fetch(`${API}/auth/me`, { headers: { 'Authorization': `Bearer ${token}` } });
+        if (res.ok) {
+          document.getElementById('authOverlay').classList.add('hidden');
+          document.getElementById('mainApp').style.display = 'block';
+          await loadUserData();
+          initApp();
+          return;
+        }
+      } catch (e) {}
+      // Token invalid or API unreachable; if we have local state, allow offline access
+      token = '';
+      localStorage.removeItem('cp_token');
+    } else {
+      // Offline mode with existing local token
+      if (token && token.startsWith('local_')) {
+        document.getElementById('authOverlay').classList.add('hidden');
+        document.getElementById('mainApp').style.display = 'block';
+        loadUserData();
+        initApp();
+        return;
+      }
+      // API token exists but API is down - clear it and show auth
+      token = '';
+      localStorage.removeItem('cp_token');
+    }
+  }
+  // Show auth form
+  document.getElementById('authOverlay').classList.remove('hidden');
+
+  document.getElementById('authEmail').addEventListener('keydown', e => { if (e.key === 'Enter') handleAuth(); });
+  document.getElementById('authPassword').addEventListener('keydown', e => { if (e.key === 'Enter') handleAuth(); });
+  document.getElementById('authName').addEventListener('keydown', e => { if (e.key === 'Enter') handleAuth(); });
+})();
+</script>
+</body>
+</html>
